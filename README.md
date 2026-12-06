@@ -42,6 +42,14 @@ Founder kedua hanya bisa dibuat oleh **Admin** (sesuai permintaan: "admin bisa m
 - **Karyawan** — layar Bar / Kitchen.
 - **Admin** — hanya kelola tim, menu, meja (tidak melihat data keuangan).
 
+## Coba cepat lewat GitHub Codespaces
+1. Di repo GitHub: **Code → Codespaces → Create codespace on main**. Tunggu sampai terminal selesai (database dan data contoh dibuat otomatis).
+2. Di terminal Codespace: `npm run dev`
+3. Buka tab **PORTS**, klik ikon browser di port 3000. Login: `founder` / `Ganti123!`.
+4. Agar QR meja bisa di-scan dari HP: tab **PORTS** → klik kanan port 3000 → **Port Visibility → Public**, lalu cetak QR di menu *Meja & QR*.
+
+Ini hanya untuk uji coba. Codespace berhenti sendiri kalau tidak dipakai, dan data ikut di dalamnya.
+
 ## Menjalankan
 
 ```bash

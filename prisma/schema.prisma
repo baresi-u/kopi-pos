@@ -1,0 +1,168 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  FOUNDER
+  DIRECTOR
+  MANAGER
+  FINANCE_MANAGER
+  CASHIER
+  STAFF
+}
+
+enum Station {
+  BAR
+  KITCHEN
+}
+
+enum StockStatus {
+  AVAILABLE
+  LOW
+  SOLD_OUT
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT // menunggu pembayaran online (QRIS/GoPay/Bank)
+  AWAITING_CASH // customer memilih bayar di kasir
+  PAID // sudah dibayar -> diproses bar & kitchen
+  COMPLETED // semua station selesai
+  CANCELLED
+}
+
+enum OrderSource {
+  CUSTOMER_QR
+  CASHIER
+}
+
+enum PaymentMethod {
+  CASH
+  QRIS
+  GOPAY
+  EWALLET
+  BANK_TRANSFER
+  CARD
+  OTHER
+}
+
+model Branch {
+  id        String     @id @default(cuid())
+  code      String     @unique
+  name      String
+  city      String
+  createdAt DateTime   @default(now())
+  users     User[]
+  tables    Table[]
+  menus     MenuItem[]
+  orders    Order[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  username     String   @unique
+  passwordHash String
+  role         Role
+  branchId     String?
+  branch       Branch?  @relation(fields: [branchId], references: [id])
+  createdById  String?
+  createdAt    DateTime @default(now())
+
+  @@index([branchId])
+}
+
+model Table {
+  id        String   @id @default(cuid())
+  branchId  String
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  number    String
+  qrToken   String   @unique @default(cuid())
+  createdAt DateTime @default(now())
+  orders    Order[]
+
+  @@unique([branchId, number])
+}
+
+model MenuItem {
+  id          String      @id @default(cuid())
+  branchId    String
+  branch      Branch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  name        String
+  category    String
+  price       Int
+  station     Station
+  stockStatus StockStatus @default(AVAILABLE)
+  createdAt   DateTime    @default(now())
+  orderItems  OrderItem[]
+
+  @@index([branchId])
+}
+
+model Order {
+  id              String         @id @default(cuid())
+  code            String         @unique
+  branchId        String
+  branch          Branch         @relation(fields: [branchId], references: [id])
+  tableId         String?
+  table           Table?         @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  tableLabel      String? // snapshot nomor meja (null = take away)
+  customerName    String
+  source          OrderSource
+  status          OrderStatus
+  subtotal        Int
+  tax             Int            @default(0)
+  total           Int
+  paymentMethod   PaymentMethod?
+  paymentDetail   String?
+  paidAt          DateTime?
+  snapToken       String?
+  paymentUrl      String?
+  createdById     String?
+  confirmedById   String?
+  barPrintedAt    DateTime?
+  barDoneAt       DateTime?
+  kitchenPrintedAt DateTime?
+  kitchenDoneAt   DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  items           OrderItem[]
+
+  @@index([branchId, paidAt])
+  @@index([branchId, status])
+}
+
+model OrderItem {
+  id         String    @id @default(cuid())
+  orderId    String
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String?
+  menuItem   MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  name       String // snapshot
+  price      Int // snapshot
+  qty        Int
+  note       String?
+  station    Station // snapshot
+
+  @@index([orderId])
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  userName  String
+  role      String
+  branchId  String?
+  action    String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([branchId, createdAt])
+}
