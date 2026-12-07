@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { db } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { MENU_ROLES, isGlobal } from '@/lib/roles';
+import { MENU_ROLES, hasGlobalScope } from '@/lib/roles';
 import { scopeBranch } from '@/lib/scope';
 import { BranchPicker } from '@/components/Nav';
 import MenuManager from '@/components/MenuManager';
@@ -35,7 +35,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
       <MenuManager
         key={current.id}
         branchId={current.id}
-        canAllBranches={isGlobal(s.role)}
+        canAllBranches={hasGlobalScope(s)}
         items={items.map((i) => ({
           id: i.id,
           name: i.name,

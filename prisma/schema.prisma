@@ -18,6 +18,12 @@ enum Role {
   STAFF
 }
 
+enum UnitType {
+  COFFEE_SHOP
+  HQ // Pusat: karyawan pusat, tidak bekerja di cabang
+  WORKSHOP // Bengkel (disiapkan untuk pengembangan berikutnya)
+}
+
 enum Station {
   BAR
   KITCHEN
@@ -53,15 +59,20 @@ enum PaymentMethod {
 }
 
 model Branch {
-  id        String     @id @default(cuid())
-  code      String     @unique
-  name      String
-  city      String
-  createdAt DateTime   @default(now())
-  users     User[]
-  tables    Table[]
-  menus     MenuItem[]
-  orders    Order[]
+  id              String           @id @default(cuid())
+  code            String           @unique
+  name            String
+  city            String
+  type            UnitType         @default(COFFEE_SHOP)
+  openTime        String           @default("08:00")
+  closeTime       String           @default("22:00")
+  enforceHours    Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  users           User[]
+  tables          Table[]
+  menus           MenuItem[]
+  orders          Order[]
+  paymentAccounts PaymentAccount[]
 }
 
 model User {
@@ -73,6 +84,8 @@ model User {
   branchId     String?
   branch       Branch?  @relation(fields: [branchId], references: [id])
   createdById  String?
+  theme        String   @default("light")
+  accent       String   @default("brown")
   createdAt    DateTime @default(now())
 
   @@index([branchId])
@@ -165,4 +178,35 @@ model ActivityLog {
 
   @@index([createdAt])
   @@index([branchId, createdAt])
+}
+
+/// Tujuan akhir pembayaran (nomor GoPay, rekening bank, dll). Dikelola Admin.
+model PaymentAccount {
+  id            String   @id @default(cuid())
+  branchId      String? // null = berlaku untuk semua cabang
+  branch        Branch?  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  type          String // GOPAY | DANA | OVO | SHOPEEPAY | QRIS | BANK_TRANSFER | OTHER
+  label         String
+  provider      String? // nama bank / penyedia
+  accountNumber String
+  accountName   String
+  note          String?
+  active        Boolean  @default(true)
+  createdById   String?
+  createdAt     DateTime @default(now())
+
+  @@index([branchId])
+}
+
+/// Chat internal. channel: "all" | "unit:<branchId>" | "dm:<idA>:<idB>" (id terurut)
+model ChatMessage {
+  id         String   @id @default(cuid())
+  channel    String
+  senderId   String?
+  senderName String
+  senderRole String
+  body       String
+  createdAt  DateTime @default(now())
+
+  @@index([channel, createdAt])
 }

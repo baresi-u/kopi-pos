@@ -75,6 +75,25 @@ async function main() {
     }
   }
 
+  // Pusat (kantor pusat): karyawan pusat tidak bekerja di cabang
+  const hq = await db.branch.upsert({
+    where: { code: 'PST' },
+    update: {},
+    create: { code: 'PST', name: 'Pusat', city: 'Jakarta', type: 'HQ' },
+  });
+  const hqUsers: SeedUser[] = [
+    { name: 'Manager Pusat', username: 'manager.pst', role: 'MANAGER' },
+    { name: 'Keuangan Pusat', username: 'keuangan.pst', role: 'FINANCE_MANAGER' },
+    { name: 'Karyawan Pusat', username: 'karyawan.pst', role: 'STAFF' },
+  ];
+  for (const u of hqUsers) {
+    await db.user.upsert({
+      where: { username: u.username },
+      update: {},
+      create: { name: u.name, username: u.username, role: u.role, passwordHash, branchId: hq.id },
+    });
+  }
+
   for (const u of GLOBAL_USERS) {
     await db.user.upsert({
       where: { username: u.username },
@@ -85,6 +104,7 @@ async function main() {
 
   console.log('Seed selesai. Password awal semua akun:', PASSWORD);
   console.log('Akun: admin, founder, direktur, manager.jkt, keuangan.jkt, kasir.jkt, karyawan.jkt (dst. bdg/sby/bkl)');
+  console.log('Akun Pusat: manager.pst, keuangan.pst, karyawan.pst');
 }
 
 main()

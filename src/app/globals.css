@@ -4,6 +4,36 @@
 
 :root {
   color-scheme: light;
+  --brand-50: 251 246 241;
+  --brand-100: 243 230 216;
+  --brand-500: 168 112 63;
+  --brand-600: 139 90 49;
+  --brand-700: 111 71 39;
+  --brand-900: 59 38 20;
+}
+[data-accent='green'] {
+  --brand-50: 241 248 243;
+  --brand-100: 217 237 223;
+  --brand-500: 63 154 90;
+  --brand-600: 47 125 71;
+  --brand-700: 37 98 58;
+  --brand-900: 20 59 34;
+}
+[data-accent='blue'] {
+  --brand-50: 240 246 253;
+  --brand-100: 216 232 248;
+  --brand-500: 63 127 201;
+  --brand-600: 47 100 166;
+  --brand-700: 37 78 132;
+  --brand-900: 20 46 80;
+}
+[data-accent='rose'] {
+  --brand-50: 253 242 244;
+  --brand-100: 249 217 223;
+  --brand-500: 208 71 107;
+  --brand-600: 176 51 86;
+  --brand-700: 138 40 68;
+  --brand-900: 78 20 38;
 }
 
 body {
@@ -103,5 +133,85 @@ body {
   }
   .qr-sheet .qr-card {
     break-inside: avoid;
+  }
+}
+
+/* ===== Tema gelap (hanya di layar; cetak selalu terang) ===== */
+@media screen {
+  .theme-root[data-theme='dark'] {
+    background: #1c1917;
+    color: #e7e5e4;
+    color-scheme: dark;
+  }
+  [data-theme='dark'] .bg-white,
+  [data-theme='dark'] .card {
+    background-color: #292524;
+  }
+  [data-theme='dark'] .bg-stone-50 {
+    background-color: #322e2b;
+  }
+  [data-theme='dark'] .bg-stone-100,
+  [data-theme='dark'] .hover\:bg-stone-100:hover {
+    background-color: #3a3532;
+  }
+  [data-theme='dark'] .bg-stone-200 {
+    background-color: #44403c;
+  }
+  [data-theme='dark'] .border,
+  [data-theme='dark'] .border-b,
+  [data-theme='dark'] .border-t,
+  [data-theme='dark'] .border-stone-200,
+  [data-theme='dark'] .border-stone-300,
+  [data-theme='dark'] .card,
+  [data-theme='dark'] .input,
+  [data-theme='dark'] .btn-secondary,
+  [data-theme='dark'] .divide-y > * {
+    border-color: #44403c;
+  }
+  [data-theme='dark'] .input {
+    background-color: #1c1917;
+    color: #f5f5f4;
+  }
+  [data-theme='dark'] .btn-secondary {
+    background-color: #292524;
+    color: #e7e5e4;
+  }
+  [data-theme='dark'] .btn-secondary:hover {
+    background-color: #3a3532;
+  }
+  [data-theme='dark'] .btn-ghost-danger {
+    background-color: #292524;
+    border-color: #7f1d1d;
+    color: #fca5a5;
+  }
+  [data-theme='dark'] .text-stone-900,
+  [data-theme='dark'] .text-stone-800,
+  [data-theme='dark'] .text-stone-700,
+  [data-theme='dark'] .text-brand-900 {
+    color: #f5f5f4;
+  }
+  [data-theme='dark'] .text-stone-600,
+  [data-theme='dark'] .text-stone-500 {
+    color: #a8a29e;
+  }
+  [data-theme='dark'] .bg-red-50 {
+    background-color: #3b1818;
+    color: #fca5a5;
+  }
+  [data-theme='dark'] .bg-green-50 {
+    background-color: #12301c;
+    color: #86efac;
+  }
+  [data-theme='dark'] .bg-amber-50 {
+    background-color: #3a2a0c;
+    color: #fcd34d;
+  }
+  [data-theme='dark'] .recharts-text,
+  [data-theme='dark'] .recharts-legend-item-text {
+    fill: #d6d3d1;
+    color: #d6d3d1 !important;
+  }
+  [data-theme='dark'] .recharts-cartesian-grid line {
+    stroke: #44403c;
   }
 }

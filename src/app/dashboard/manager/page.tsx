@@ -4,24 +4,32 @@ import { Stat } from '@/components/Ui';
 import { SalesChart } from '@/components/Charts';
 import { cashSummary, dailySeries, getBranches, periodBounds, sumTotals, topMenu } from '@/lib/stats';
 import { STOCK_LABEL, rupiah } from '@/lib/format';
+import { hasGlobalScope } from '@/lib/roles';
 
-/** Manager: operasional satu cabang — penjualan, pesanan berjalan, menu terlaris, dan stok bermasalah. */
+/** Manager: operasional satu cabang. Manager yang ditempatkan di Pusat melihat semua cabang. */
 export default async function ManagerPage() {
   const s = await requireSession(['MANAGER']);
-  if (!s.branchId) return <p className="card">Akun ini belum terhubung ke cabang.</p>;
-  const branches = await getBranches(s.branchId);
+  const global = hasGlobalScope(s);
+  const branches = await getBranches(global ? undefined : s.branchId);
+  if (branches.length === 0) {
+    return <p className="card">Akun ini belum ditempatkan di cabang coffee shop.</p>;
+  }
+  const ids = branches.map((b) => b.id);
   const p = periodBounds();
 
   const [today, month, daily, top, stock, open] = await Promise.all([
     cashSummary(branches, { from: p.todayFrom, to: p.todayTo }),
     cashSummary(branches, { from: p.monthFrom, to: p.monthTo }),
     dailySeries(branches, 14),
-    topMenu([s.branchId], p.monthFrom, p.monthTo, 5),
+    topMenu(ids, p.monthFrom, p.monthTo, 5),
     db.menuItem.findMany({
-      where: { branchId: s.branchId, stockStatus: { in: ['LOW', 'SOLD_OUT'] } },
+      where: { branchId: { in: ids }, stockStatus: { in: ['LOW', 'SOLD_OUT'] } },
+      include: { branch: { select: { code: true } } },
       orderBy: { name: 'asc' },
     }),
-    db.order.count({ where: { branchId: s.branchId, status: { in: ['PAID', 'AWAITING_CASH', 'PENDING_PAYMENT'] } } }),
+    db.order.count({
+      where: { branchId: { in: ids }, status: { in: ['PAID', 'AWAITING_CASH', 'PENDING_PAYMENT'] } },
+    }),
   ]);
   const t = sumTotals(today);
   const m = sumTotals(month);
@@ -30,7 +38,7 @@ export default async function ManagerPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-bold">Ringkasan Manager</h1>
-        <p className="text-sm text-stone-500">{s.branchName}</p>
+        <p className="text-sm text-stone-500">{global ? 'Semua cabang (Pusat)' : s.branchName}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Penjualan hari ini" value={rupiah(t.total)} sub={`${t.orders} pesanan`} />
@@ -43,7 +51,7 @@ export default async function ManagerPage() {
           title="Penjualan harian (14 hari)"
           kind="line"
           data={daily}
-          series={[{ key: branches[0].code, name: branches[0].name }]}
+          series={branches.map((b) => ({ key: b.code, name: b.name }))}
         />
         <div className="space-y-3">
           <div className="card">
@@ -65,7 +73,10 @@ export default async function ManagerPage() {
             <ul className="space-y-1 text-sm">
               {stock.map((i) => (
                 <li key={i.id} className="flex justify-between">
-                  <span>{i.name}</span>
+                  <span>
+                    {i.name}
+                    {global && <span className="ml-1 text-xs text-stone-500">({i.branch.code})</span>}
+                  </span>
                   <span className={i.stockStatus === 'SOLD_OUT' ? 'text-red-700' : 'text-amber-700'}>
                     {STOCK_LABEL[i.stockStatus]}
                   </span>

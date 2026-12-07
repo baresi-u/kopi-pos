@@ -6,6 +6,8 @@ export default async function StationPage({ params }: { params: Promise<{ statio
   const { station } = await params;
   if (station !== 'bar' && station !== 'kitchen') notFound();
   const s = await requireSession(['MANAGER', 'STAFF', 'CASHIER']);
-  if (!s.branchId) return <p className="card">Akun ini belum terhubung ke cabang.</p>;
+  if (!s.branchId || s.unitType !== 'COFFEE_SHOP') {
+    return <p className="card">Layar ini hanya tersedia untuk akun yang ditempatkan di cabang coffee shop.</p>;
+  }
   return <StationBoard station={station} branchId={s.branchId} />;
 }

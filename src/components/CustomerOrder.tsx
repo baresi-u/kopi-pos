@@ -10,6 +10,8 @@ export default function CustomerOrder(props: {
   branchName: string;
   tableNumber: string;
   taxRate: number;
+  hours: string;
+  closed: boolean;
   items: Item[];
 }) {
   const [name, setName] = useState('');
@@ -67,7 +69,9 @@ export default function CustomerOrder(props: {
   return (
     <main className="mx-auto max-w-lg pb-64">
       <header className="sticky top-0 z-10 border-b bg-white px-4 py-3">
-        <div className="text-xs text-stone-500">{props.branchName}</div>
+        <div className="text-xs text-stone-500">
+          {props.branchName} · buka {props.hours} WIB
+        </div>
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-bold text-brand-900">☕ Pesan di Meja</h1>
           <span className="rounded-lg bg-brand-600 px-3 py-1 text-sm font-bold text-white">Meja {props.tableNumber}</span>
@@ -75,6 +79,11 @@ export default function CustomerOrder(props: {
       </header>
 
       <div className="space-y-5 p-4">
+        {props.closed && (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            Maaf, kami sedang tutup. Jam buka {props.hours} WIB. Anda tetap bisa melihat menu.
+          </p>
+        )}
         <div>
           <label className="label" htmlFor="cname">
             Nama Anda
@@ -158,10 +167,10 @@ export default function CustomerOrder(props: {
               </div>
             </div>
             {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-            <button className="btn-primary w-full py-3" disabled={busy} onClick={() => submit('ONLINE')}>
+            <button className="btn-primary w-full py-3" disabled={busy || props.closed} onClick={() => submit('ONLINE')}>
               Bayar Sekarang (QRIS / GoPay / Bank)
             </button>
-            <button className="btn-secondary w-full" disabled={busy} onClick={() => submit('CASHIER')}>
+            <button className="btn-secondary w-full" disabled={busy || props.closed} onClick={() => submit('CASHIER')}>
               Bayar Tunai di Kasir
             </button>
             <p className="text-center text-xs text-stone-500">

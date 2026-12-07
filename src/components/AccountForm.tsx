@@ -26,7 +26,7 @@ export default function AccountForm() {
   }
 
   return (
-    <form onSubmit={submit} className="card max-w-sm space-y-3">
+    <form onSubmit={submit} className="card max-w-md space-y-3">
       <h2 className="font-semibold">Ganti password</h2>
       <div>
         <label className="label">Password saat ini</label>

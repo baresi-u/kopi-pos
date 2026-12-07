@@ -40,7 +40,7 @@ Founder kedua hanya bisa dibuat oleh **Admin** (sesuai permintaan: "admin bisa m
 - **Manager Keuangan** — satu cabang: tunai vs non-tunai, per metode pembayaran, 7 hari terakhir.
 - **Kasir** — layar kasir, daftar pesanan "bayar di kasir", menu & stok, pesanan.
 - **Karyawan** — layar Bar / Kitchen.
-- **Admin** — hanya kelola tim, menu, meja (tidak melihat data keuangan).
+- **Admin** — paling lengkap: semua yang dilihat Founder, ditambah Analitik Produk (grafik per produk, menu paling sering/jarang dibeli), kelola Cabang (tambah/ubah nama/hapus, termasuk unit Pusat), Rekening Pembayaran, Tim, menu, meja.
 
 ## Coba cepat lewat GitHub Codespaces
 1. Di repo GitHub: **Code → Codespaces → Create codespace on main**. Tunggu sampai terminal selesai (database dan data contoh dibuat otomatis).
@@ -61,7 +61,14 @@ npm run dev                 # http://localhost:3000
 ```
 
 Akun contoh (password awal dari `SEED_PASSWORD`, default `Ganti123!` — **ganti segera** lewat menu *Akun saya*):
-`admin`, `founder`, `direktur`, dan per cabang `manager.jkt`, `keuangan.jkt`, `kasir.jkt`, `karyawan.jkt` (ganti `jkt` dengan `bdg` / `sby` / `bkl`).
+`admin`, `founder`, `direktur`, dan per cabang `manager.jkt`, `keuangan.jkt`, `kasir.jkt`, `karyawan.jkt` (ganti `jkt` dengan `bdg` / `sby` / `bkl`). Akun Pusat (karyawan pusat, tidak di cabang): `manager.pst`, `keuangan.pst`, `karyawan.pst`.
+
+### Fitur tambahan
+- **Chat** untuk semua role (channel Semua, per unit, dan pesan pribadi).
+- **Akun & Pengaturan**: ganti tema/warna, jam kerja unit, jumlah customer & penjualan hari ini (reset tiap hari, WIB), ganti password.
+- **Tim**: setiap jabatan bisa ditempatkan di cabang atau Pusat; Direktur/Manager/Manager Keuangan di Pusat melihat semua cabang.
+- **Rekening Pembayaran**: catatan internal tujuan pembayaran (GoPay, rekening bank, dll). Pencairan Midtrans tetap diatur di dashboard Midtrans.
+- Jika memakai database lama, jalankan `npx prisma db push` lalu `npm run seed`.
 
 ### Production
 1. Isi `APP_URL` dengan domain HTTPS asli — **ini yang masuk ke QR meja**. Setelah mengubahnya, cetak ulang QR (menu *Meja & QR*).

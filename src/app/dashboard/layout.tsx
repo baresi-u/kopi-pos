@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const s = await requireSession();
   return (
-    <div className="min-h-screen">
+    <div className="theme-root min-h-screen" data-theme={s.theme} data-accent={s.accent}>
       <header className="no-print sticky top-0 z-30 border-b bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
           <div className="font-bold text-brand-900">☕ Kopi POS</div>

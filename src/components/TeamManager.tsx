@@ -3,42 +3,54 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from './api';
-import { BRANCHLESS_ROLES, ROLE_LABEL, RoleName } from '@/lib/roles';
+import { OPTIONAL_UNIT_ROLES, ROLE_LABEL, RoleName, UNIT_TYPE_LABEL, UnitTypeName } from '@/lib/roles';
 
 type Member = {
   id: string;
   name: string;
   username: string;
   role: RoleName;
+  branchId: string | null;
   branchName: string | null;
   canDelete: boolean;
 };
+type Unit = { id: string; name: string; type: UnitTypeName };
 
 export default function TeamManager({
   members,
   creatable,
-  branches,
-  needsBranch,
+  units,
+  canPickUnit,
 }: {
   members: Member[];
   creatable: RoleName[];
-  branches: { id: string; name: string }[];
-  /** true untuk admin/founder/direktur: harus memilih cabang untuk akun cabang. */
-  needsBranch: boolean;
+  units: Unit[];
+  /** true bila pembuat boleh memilih cabang / Pusat sendiri (cakupan global). */
+  canPickUnit: boolean;
 }) {
   const router = useRouter();
   const [form, setForm] = useState({
     name: '',
     username: '',
     password: '',
-    role: creatable[0] ?? 'STAFF',
-    branchId: branches[0]?.id ?? '',
+    role: (creatable[0] ?? 'STAFF') as RoleName,
+    branchId: units.find((u) => u.type === 'COFFEE_SHOP')?.id ?? units[0]?.id ?? '',
   });
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const showBranch = needsBranch && !BRANCHLESS_ROLES.includes(form.role as RoleName);
+  const optional = OPTIONAL_UNIT_ROLES.includes(form.role);
+
+  const UnitOptions = () => (
+    <>
+      {units.map((u) => (
+        <option key={u.id} value={u.id}>
+          {u.name} · {UNIT_TYPE_LABEL[u.type]}
+        </option>
+      ))}
+    </>
+  );
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -46,7 +58,7 @@ export default function TeamManager({
     setOk('');
     setBusy(true);
     try {
-      await api('/api/users', 'POST', { ...form, branchId: showBranch ? form.branchId : undefined });
+      await api('/api/users', 'POST', { ...form, branchId: canPickUnit ? form.branchId : undefined });
       setOk(`Akun ${form.name} ditambahkan.`);
       setForm({ ...form, name: '', username: '', password: '' });
       router.refresh();
@@ -62,6 +74,16 @@ export default function TeamManager({
     setError('');
     try {
       await api(`/api/users/${m.id}`, 'DELETE');
+      router.refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function move(m: Member, branchId: string) {
+    setError('');
+    try {
+      await api(`/api/users/${m.id}`, 'PATCH', { branchId });
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
@@ -94,15 +116,12 @@ export default function TeamManager({
               ))}
             </select>
           </div>
-          {showBranch && (
+          {canPickUnit && (
             <div>
-              <label className="label">Cabang</label>
+              <label className="label">Penempatan (cabang / Pusat)</label>
               <select className="input" value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
+                {optional && <option value="">Semua cabang (tanpa penempatan)</option>}
+                <UnitOptions />
               </select>
             </div>
           )}
@@ -111,6 +130,11 @@ export default function TeamManager({
               Tambah anggota
             </button>
           </div>
+          {!canPickUnit && (
+            <p className="text-xs text-stone-500 sm:col-span-2 lg:col-span-6">
+              Akun baru otomatis ditempatkan di unit Anda sendiri.
+            </p>
+          )}
         </form>
       ) : (
         <p className="card text-sm text-stone-600">Jabatan Anda tidak dapat menambah akun.</p>
@@ -126,7 +150,7 @@ export default function TeamManager({
               <th className="th">Nama</th>
               <th className="th">Username</th>
               <th className="th">Jabatan</th>
-              <th className="th">Cabang</th>
+              <th className="th">Penempatan</th>
               <th className="th" />
             </tr>
           </thead>
@@ -136,7 +160,21 @@ export default function TeamManager({
                 <td className="td font-medium">{m.name}</td>
                 <td className="td text-stone-600">@{m.username}</td>
                 <td className="td">{ROLE_LABEL[m.role]}</td>
-                <td className="td text-stone-600">{m.branchName ?? 'Semua cabang'}</td>
+                <td className="td text-stone-600">
+                  {m.canDelete && canPickUnit ? (
+                    <select
+                      className="input w-auto py-1"
+                      value={m.branchId ?? ''}
+                      onChange={(e) => move(m, e.target.value)}
+                      aria-label={`Penempatan ${m.name}`}
+                    >
+                      {OPTIONAL_UNIT_ROLES.includes(m.role) && <option value="">Semua cabang</option>}
+                      <UnitOptions />
+                    </select>
+                  ) : (
+                    (m.branchName ?? 'Semua cabang')
+                  )}
+                </td>
                 <td className="td text-right">
                   {m.canDelete && (
                     <button className="btn-ghost-danger px-2 py-1" onClick={() => remove(m)}>

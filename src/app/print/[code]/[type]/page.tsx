@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import { getSession } from '@/lib/auth';
-import { isGlobal } from '@/lib/roles';
+import { hasGlobalScope } from '@/lib/roles';
 import { AutoPrint, PrintButton } from '@/components/AutoPrint';
 import { PAYMENT_LABEL, fmtDateTime, rupiah } from '@/lib/format';
 
@@ -31,7 +31,7 @@ export default async function PrintPage({
   // Tiket bar & kitchen hanya untuk staf yang login di cabang tersebut.
   if (t !== 'customer') {
     const s = await getSession();
-    if (!s || (!isGlobal(s.role) && s.branchId !== order.branchId)) notFound();
+    if (!s || (!hasGlobalScope(s) && s.branchId !== order.branchId)) notFound();
   }
 
   const items =

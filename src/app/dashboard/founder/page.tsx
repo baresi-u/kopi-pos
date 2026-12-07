@@ -25,7 +25,7 @@ const toMoney = (name: string, r: { orders: number; cash: number; nonCash: numbe
 
 /** Founder: tampilan paling lengkap — kas semua cabang, grafik harian & bulanan, log harian & bulanan. */
 export default async function FounderPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
-  await requireSession(['FOUNDER']);
+  await requireSession(['FOUNDER', 'ADMIN']);
   const sp = await searchParams;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? '') ? (sp.date as string) : todayKey();
 

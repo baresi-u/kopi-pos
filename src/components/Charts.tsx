@@ -14,7 +14,7 @@ import {
 } from 'recharts';
 import { rupiah } from '@/lib/format';
 
-const COLORS = ['#a8703f', '#2563eb', '#16a34a', '#db2777', '#7c3aed'];
+const COLORS = ['#a8703f', '#2563eb', '#16a34a', '#db2777', '#7c3aed', '#0891b2', '#ca8a04', '#dc2626'];
 
 const short = (n: number) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}jt` : n >= 1e3 ? `${Math.round(n / 1e3)}rb` : String(n));
 
@@ -26,11 +26,13 @@ export function SalesChart({
   data,
   series,
   kind,
+  unit = 'rupiah',
 }: {
   title: string;
   data: Row[];
   series: Series[];
   kind: 'line' | 'bar';
+  unit?: 'rupiah' | 'qty';
 }) {
   const common = {
     data,
@@ -40,8 +42,8 @@ export function SalesChart({
     <>
       <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
       <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={16} />
-      <YAxis tick={{ fontSize: 11 }} tickFormatter={short} width={48} />
-      <Tooltip formatter={(v) => rupiah(Number(v))} />
+      <YAxis tick={{ fontSize: 11 }} tickFormatter={unit === 'rupiah' ? short : undefined} width={48} />
+      <Tooltip formatter={(v) => (unit === 'rupiah' ? rupiah(Number(v)) : `${Number(v)} pcs`)} />
       {series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
     </>
   );

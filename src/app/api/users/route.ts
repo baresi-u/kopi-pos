@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { apiSession, hashPassword } from '@/lib/auth';
 import { AppError, fail } from '@/lib/errors';
 import { logActivity } from '@/lib/log';
-import { BRANCHLESS_ROLES, CAN_CREATE, ROLES, ROLE_LABEL, RoleName, isGlobal } from '@/lib/roles';
+import { CAN_CREATE, OPTIONAL_UNIT_ROLES, ROLES, ROLE_LABEL, RoleName, hasGlobalScope } from '@/lib/roles';
 
 export async function POST(req: Request) {
   try {
@@ -25,17 +25,21 @@ export async function POST(req: Request) {
     }
     if (password.length < 8) throw new AppError('Password minimal 8 karakter');
 
-    // Penentuan cabang
-    let branchId: string | null = null;
-    if (!BRANCHLESS_ROLES.includes(role)) {
-      if (isGlobal(s.role)) {
-        branchId = typeof body.branchId === 'string' ? body.branchId : null;
-        if (!branchId) throw new AppError('Pilih cabang untuk akun ini');
-      } else {
-        branchId = s.branchId; // akun cabang hanya boleh menambah di cabangnya sendiri
+    // Penempatan: semua jabatan bisa dipilih cabang / Pusat / unit lain.
+    // Pembuat dengan cakupan global memilih bebas; selain itu dipaksa ke unitnya sendiri.
+    const requested = typeof body.branchId === 'string' && body.branchId ? body.branchId : null;
+    let branchId: string | null;
+    if (hasGlobalScope(s)) {
+      branchId = requested;
+      if (!branchId && !OPTIONAL_UNIT_ROLES.includes(role)) {
+        throw new AppError('Pilih cabang atau Pusat untuk akun ini');
       }
-      const branch = branchId ? await db.branch.findUnique({ where: { id: branchId } }) : null;
-      if (!branch) throw new AppError('Cabang tidak ditemukan');
+    } else {
+      branchId = s.branchId;
+      if (!branchId) throw new AppError('Akun Anda belum ditempatkan di unit mana pun', 403);
+    }
+    if (branchId && !(await db.branch.findUnique({ where: { id: branchId } }))) {
+      throw new AppError('Cabang tidak ditemukan');
     }
 
     if (await db.user.findUnique({ where: { username } })) throw new AppError('Username sudah dipakai');

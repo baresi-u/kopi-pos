@@ -5,7 +5,9 @@ import Pos from '@/components/Pos';
 
 export default async function PosPage() {
   const s = await requireSession(POS_ROLES);
-  if (!s.branchId) return <p className="card">Akun ini belum terhubung ke cabang.</p>;
+  if (!s.branchId || s.unitType !== 'COFFEE_SHOP') {
+    return <p className="card">Layar kasir hanya tersedia untuk akun yang ditempatkan di cabang coffee shop.</p>;
+  }
 
   const [menu, tables] = await Promise.all([
     db.menuItem.findMany({ where: { branchId: s.branchId }, orderBy: [{ category: 'asc' }, { name: 'asc' }] }),

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { apiSession } from '@/lib/auth';
+import { apiSession, assertCoffeeShop } from '@/lib/auth';
 import { AppError, fail } from '@/lib/errors';
 import { logActivity } from '@/lib/log';
 import { POS_ROLES } from '@/lib/roles';
@@ -10,6 +10,7 @@ import { db } from '@/lib/db';
 export async function POST(req: Request) {
   try {
     const s = await apiSession(POS_ROLES);
+    assertCoffeeShop(s);
     if (!s.branchId) throw new AppError('Akun belum terhubung ke cabang', 403);
     const body = await req.json().catch(() => ({}));
 

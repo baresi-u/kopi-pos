@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { apiSession, resolveBranchId } from '@/lib/auth';
 import { AppError, fail } from '@/lib/errors';
 import { logActivity } from '@/lib/log';
-import { MENU_ROLES, isGlobal } from '@/lib/roles';
+import { MENU_ROLES, hasGlobalScope } from '@/lib/roles';
 import { cleanText } from '@/lib/orders';
 
 export async function POST(req: Request) {
@@ -20,10 +20,12 @@ export async function POST(req: Request) {
     if (!station) throw new AppError('Pilih station Bar atau Kitchen');
 
     let branchIds: string[];
-    if (isGlobal(s.role) && body.allBranches === true) {
-      branchIds = (await db.branch.findMany({ select: { id: true } })).map((b) => b.id);
+    if (hasGlobalScope(s) && body.allBranches === true) {
+      branchIds = (await db.branch.findMany({ where: { type: 'COFFEE_SHOP' }, select: { id: true } })).map((b) => b.id);
     } else {
       branchIds = [resolveBranchId(s, typeof body.branchId === 'string' ? body.branchId : null)];
+      const unit = await db.branch.findUnique({ where: { id: branchIds[0] } });
+      if (!unit || unit.type !== 'COFFEE_SHOP') throw new AppError('Menu hanya untuk cabang coffee shop');
     }
 
     await db.menuItem.createMany({

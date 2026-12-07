@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { db } from './db';
 import { AppError } from './errors';
-import { RoleName, homeFor, isGlobal } from './roles';
+import { RoleName, UnitTypeName, hasGlobalScope, homeFor } from './roles';
 
 const COOKIE = 'session';
 const MAX_AGE = 60 * 60 * 12; // 12 jam
@@ -44,6 +44,9 @@ export type Session = {
   role: RoleName;
   branchId: string | null;
   branchName: string | null;
+  unitType: UnitTypeName | null;
+  theme: string;
+  accent: string;
 };
 
 /** Sesi selalu dicek ulang ke database: akun yang dihapus / diubah role-nya langsung berlaku. */
@@ -64,6 +67,9 @@ export async function getSession(): Promise<Session | null> {
       role: u.role,
       branchId: u.branchId,
       branchName: u.branch?.name ?? null,
+      unitType: (u.branch?.type as UnitTypeName | undefined) ?? null,
+      theme: u.theme,
+      accent: u.accent,
     };
   } catch {
     return null;
@@ -88,11 +94,11 @@ export async function apiSession(allowed?: RoleName[]): Promise<Session> {
 
 /**
  * Menentukan cabang yang dipakai sebuah aksi.
- * - Role global (admin/founder/direktur) wajib menyebut cabang.
- * - Role cabang selalu dipaksa ke cabangnya sendiri.
+ * - Cakupan global (admin/founder/direktur, manager/keuangan Pusat) wajib menyebut cabang.
+ * - Selain itu selalu dipaksa ke unitnya sendiri.
  */
 export function resolveBranchId(s: Session, requested?: string | null): string {
-  if (isGlobal(s.role)) {
+  if (hasGlobalScope(s)) {
     if (!requested) throw new AppError('Pilih cabang terlebih dahulu');
     return requested;
   }
@@ -103,6 +109,13 @@ export function resolveBranchId(s: Session, requested?: string | null): string {
 
 /** Pastikan sesi boleh mengakses data milik branchId. */
 export function assertBranchAccess(s: Session, branchId: string) {
-  if (isGlobal(s.role)) return;
+  if (hasGlobalScope(s)) return;
   if (s.branchId !== branchId) throw new AppError('Tidak boleh mengakses cabang lain', 403);
+}
+
+/** Aksi kasir/bar/kitchen hanya untuk unit coffee shop. */
+export function assertCoffeeShop(s: Session) {
+  if (!s.branchId || s.unitType !== 'COFFEE_SHOP') {
+    throw new AppError('Fitur ini hanya tersedia untuk akun yang ditempatkan di cabang coffee shop', 403);
+  }
 }

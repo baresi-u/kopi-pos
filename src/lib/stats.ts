@@ -13,13 +13,27 @@ import {
 } from './format';
 
 export type BranchLite = { id: string; code: string; name: string };
+export type UnitLite = BranchLite & { type: 'COFFEE_SHOP' | 'HQ' | 'WORKSHOP'; city: string };
 
+/**
+ * Cabang coffee shop (yang punya penjualan). Dengan onlyId hanya unit itu.
+ * Pusat dan Bengkel tidak ikut laporan penjualan coffee shop.
+ */
 export async function getBranches(onlyId?: string | null): Promise<BranchLite[]> {
   return db.branch.findMany({
-    where: onlyId ? { id: onlyId } : undefined,
+    where: onlyId ? { id: onlyId, type: 'COFFEE_SHOP' } : { type: 'COFFEE_SHOP' },
     orderBy: { name: 'asc' },
     select: { id: true, code: true, name: true },
   });
+}
+
+/** Semua unit (coffee shop, Pusat, Bengkel) untuk pilihan penempatan akun. */
+export async function getUnits(): Promise<UnitLite[]> {
+  const rows = await db.branch.findMany({
+    orderBy: [{ type: 'asc' }, { name: 'asc' }],
+    select: { id: true, code: true, name: true, type: true, city: true },
+  });
+  return rows as UnitLite[];
 }
 
 type PaidRow = { branchId: string; total: number; paymentMethod: string | null; paidAt: Date | null };

@@ -10,6 +10,7 @@ import {
   paymentDetailOf,
 } from './midtrans';
 import { wibKey } from './format';
+import { isOpenNow } from './hours';
 
 export type CartLine = { menuItemId: string; qty: number; note?: string };
 
@@ -69,6 +70,10 @@ export async function createOrder(opts: {
 }) {
   const branch = await db.branch.findUnique({ where: { id: opts.branchId } });
   if (!branch) throw new AppError('Cabang tidak ditemukan', 404);
+  if (branch.type !== 'COFFEE_SHOP') throw new AppError('Pesanan hanya untuk cabang coffee shop');
+  if (opts.source === 'CUSTOMER_QR' && branch.enforceHours && !isOpenNow(branch.openTime, branch.closeTime)) {
+    throw new AppError(`Maaf, kami sedang tutup. Jam buka ${branch.openTime}–${branch.closeTime} WIB.`);
+  }
 
   let tableLabel: string | null = null;
   let tableId: string | null = null;

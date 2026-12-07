@@ -1,38 +1,39 @@
 import { requireSession } from '@/lib/auth';
-import { CashTable, Stat } from '@/components/Ui';
+import { CashTable, Money, Stat } from '@/components/Ui';
 import { addDaysKey, PAYMENT_LABEL, fmtDayLabel, rupiah } from '@/lib/format';
 import { byMethod, cashSummary, dayLog, getBranches, periodBounds, sumTotals } from '@/lib/stats';
+import { hasGlobalScope } from '@/lib/roles';
 
-/** Manager Keuangan: kas satu cabang — tunai vs non-tunai, per metode pembayaran, dan 7 hari terakhir. */
+/** Manager Keuangan: kas satu cabang. Yang ditempatkan di Pusat melihat semua cabang. */
 export default async function FinancePage() {
   const s = await requireSession(['FINANCE_MANAGER']);
-  if (!s.branchId) return <p className="card">Akun ini belum terhubung ke cabang.</p>;
-  const branches = await getBranches(s.branchId);
+  const global = hasGlobalScope(s);
+  const branches = await getBranches(global ? undefined : s.branchId);
+  if (branches.length === 0) {
+    return <p className="card">Akun ini belum ditempatkan di cabang coffee shop.</p>;
+  }
   const p = periodBounds();
 
   const days = Array.from({ length: 7 }, (_, i) => addDaysKey(p.today, -i));
   const [today, month, methods, week] = await Promise.all([
     cashSummary(branches, { from: p.todayFrom, to: p.todayTo }),
     cashSummary(branches, { from: p.monthFrom, to: p.monthTo }),
-    byMethod([s.branchId], p.monthFrom, p.monthTo),
+    byMethod(branches.map((b) => b.id), p.monthFrom, p.monthTo),
     Promise.all(days.map((d) => dayLog(branches, d))),
   ]);
   const t = sumTotals(today);
   const m = sumTotals(month);
-  const name = branches[0].name;
-  const row = (r: { orders: number; cash: number; nonCash: number }) => ({
-    name,
-    orders: r.orders,
-    cash: r.cash,
-    nonCash: r.nonCash,
-    total: r.cash + r.nonCash,
-  });
+  const rowsOf = (map: Map<string, { orders: number; cash: number; nonCash: number }>): Money[] =>
+    branches.map((b) => {
+      const r = map.get(b.id)!;
+      return { name: b.name, orders: r.orders, cash: r.cash, nonCash: r.nonCash, total: r.cash + r.nonCash };
+    });
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-bold">Keuangan</h1>
-        <p className="text-sm text-stone-500">{name}</p>
+        <p className="text-sm text-stone-500">{global ? 'Semua cabang (Pusat)' : branches[0].name}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Tunai hari ini" value={rupiah(t.cash)} />
@@ -42,8 +43,8 @@ export default async function FinancePage() {
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <CashTable title="Hari ini" rows={[row(today.get(s.branchId)!)]} />
-        <CashTable title="Bulan ini" rows={[row(month.get(s.branchId)!)]} />
+        <CashTable title="Hari ini" rows={rowsOf(today)} />
+        <CashTable title="Bulan ini" rows={rowsOf(month)} />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -79,14 +80,18 @@ export default async function FinancePage() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {week.map((d, i) => (
-                <tr key={days[i]}>
-                  <td className="td">{fmtDayLabel(days[i])}</td>
-                  <td className="td text-right">{rupiah(d[0].cash)}</td>
-                  <td className="td text-right">{rupiah(d[0].nonCash)}</td>
-                  <td className="td text-right font-semibold">{rupiah(d[0].total)}</td>
-                </tr>
-              ))}
+              {week.map((d, i) => {
+                const cash = d.reduce((a, r) => a + r.cash, 0);
+                const non = d.reduce((a, r) => a + r.nonCash, 0);
+                return (
+                  <tr key={days[i]}>
+                    <td className="td">{fmtDayLabel(days[i])}</td>
+                    <td className="td text-right">{rupiah(cash)}</td>
+                    <td className="td text-right">{rupiah(non)}</td>
+                    <td className="td text-right font-semibold">{rupiah(cash + non)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
