@@ -16,7 +16,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Terlalu banyak percobaan, coba lagi beberapa menit lagi' }, { status: 429 });
     }
 
-    const user = username ? await db.user.findUnique({ where: { username } }) : null;
+    const user = username ? await db.user.findUnique({ where: { username }, include: { branch: true } }) : null;
     // Selalu jalankan bcrypt agar waktu respons tidak membocorkan keberadaan username
     const ok = await verifyPassword(
       password,
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
       { id: user.id, name: user.name, role: user.role, branchId: user.branchId },
       'LOGIN',
     );
-    return NextResponse.json({ ok: true, home: homeFor(user.role) });
+    return NextResponse.json({ ok: true, home: homeFor(user.role, user.branch?.type) });
   } catch (e) {
     return fail(e);
   }

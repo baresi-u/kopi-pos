@@ -56,6 +56,10 @@ export async function PATCH(req: Request, { params }: Ctx) {
     const unit = branchId ? await db.branch.findUnique({ where: { id: branchId } }) : null;
     if (branchId && !unit) throw new AppError('Cabang tidak ditemukan');
 
+    if (target.role === 'MECHANIC' && unit?.type !== 'WORKSHOP') {
+      throw new AppError('Mekanik harus ditempatkan di unit Bengkel');
+    }
+
     await db.user.update({ where: { id }, data: { branchId } });
     await logActivity(s, 'USER_MOVE', `${target.name} (@${target.username}) → ${unit?.name ?? 'Semua cabang'}`, branchId);
     return NextResponse.json({ ok: true });

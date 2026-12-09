@@ -38,8 +38,10 @@ export async function POST(req: Request) {
       branchId = s.branchId;
       if (!branchId) throw new AppError('Akun Anda belum ditempatkan di unit mana pun', 403);
     }
-    if (branchId && !(await db.branch.findUnique({ where: { id: branchId } }))) {
-      throw new AppError('Cabang tidak ditemukan');
+    const unit = branchId ? await db.branch.findUnique({ where: { id: branchId } }) : null;
+    if (branchId && !unit) throw new AppError('Cabang tidak ditemukan');
+    if (role === 'MECHANIC' && unit?.type !== 'WORKSHOP') {
+      throw new AppError('Mekanik harus ditempatkan di unit Bengkel');
     }
 
     if (await db.user.findUnique({ where: { username } })) throw new AppError('Username sudah dipakai');

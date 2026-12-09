@@ -42,9 +42,9 @@ export default function TeamManager({
 
   const optional = OPTIONAL_UNIT_ROLES.includes(form.role);
 
-  const UnitOptions = () => (
+  const UnitOptions = ({ role }: { role: RoleName }) => (
     <>
-      {units.map((u) => (
+      {units.filter((u) => role !== 'MECHANIC' || u.type === 'WORKSHOP').map((u) => (
         <option key={u.id} value={u.id}>
           {u.name} · {UNIT_TYPE_LABEL[u.type]}
         </option>
@@ -108,7 +108,13 @@ export default function TeamManager({
           </div>
           <div>
             <label className="label">Jabatan</label>
-            <select className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as RoleName })}>
+            <select className="input" value={form.role} onChange={(e) => {
+                const role = e.target.value as RoleName;
+                const first = units.find((u) => role !== 'MECHANIC' || u.type === 'WORKSHOP');
+                const cur = units.find((u) => u.id === form.branchId);
+                const bad = role === 'MECHANIC' && cur?.type !== 'WORKSHOP';
+                setForm({ ...form, role, branchId: bad ? (first?.id ?? '') : form.branchId });
+              }}>
               {creatable.map((r) => (
                 <option key={r} value={r}>
                   {ROLE_LABEL[r]}
@@ -121,7 +127,7 @@ export default function TeamManager({
               <label className="label">Penempatan (cabang / Pusat)</label>
               <select className="input" value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}>
                 {optional && <option value="">Semua cabang (tanpa penempatan)</option>}
-                <UnitOptions />
+                <UnitOptions role={form.role} />
               </select>
             </div>
           )}
@@ -169,7 +175,7 @@ export default function TeamManager({
                       aria-label={`Penempatan ${m.name}`}
                     >
                       {OPTIONAL_UNIT_ROLES.includes(m.role) && <option value="">Semua cabang</option>}
-                      <UnitOptions />
+                      <UnitOptions role={m.role} />
                     </select>
                   ) : (
                     (m.branchName ?? 'Semua cabang')

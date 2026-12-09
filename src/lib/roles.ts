@@ -8,6 +8,7 @@ export const ROLES = [
   'FINANCE_MANAGER',
   'CASHIER',
   'STAFF',
+  'MECHANIC',
 ] as const;
 
 export type RoleName = (typeof ROLES)[number];
@@ -20,17 +21,19 @@ export const ROLE_LABEL: Record<RoleName, string> = {
   FINANCE_MANAGER: 'Manager Keuangan',
   CASHIER: 'Kasir',
   STAFF: 'Karyawan',
+  MECHANIC: 'Mekanik',
 };
 
 /** Siapa boleh menambah (dan menghapus) akun role apa. */
 export const CAN_CREATE: Record<RoleName, RoleName[]> = {
-  ADMIN: ['FOUNDER', 'DIRECTOR', 'MANAGER', 'FINANCE_MANAGER', 'CASHIER', 'STAFF'],
-  FOUNDER: ['DIRECTOR', 'MANAGER', 'FINANCE_MANAGER', 'CASHIER', 'STAFF'],
-  DIRECTOR: ['MANAGER', 'FINANCE_MANAGER', 'CASHIER', 'STAFF'],
-  MANAGER: ['FINANCE_MANAGER', 'CASHIER', 'STAFF'],
-  FINANCE_MANAGER: ['CASHIER', 'STAFF'],
-  CASHIER: ['STAFF'],
+  ADMIN: ['FOUNDER', 'DIRECTOR', 'MANAGER', 'FINANCE_MANAGER', 'CASHIER', 'STAFF', 'MECHANIC'],
+  FOUNDER: ['DIRECTOR', 'MANAGER', 'FINANCE_MANAGER', 'CASHIER', 'STAFF', 'MECHANIC'],
+  DIRECTOR: ['MANAGER', 'FINANCE_MANAGER', 'CASHIER', 'STAFF', 'MECHANIC'],
+  MANAGER: ['FINANCE_MANAGER', 'CASHIER', 'STAFF', 'MECHANIC'],
+  FINANCE_MANAGER: ['CASHIER', 'STAFF', 'MECHANIC'],
+  CASHIER: ['STAFF', 'MECHANIC'],
   STAFF: [],
+  MECHANIC: [],
 };
 
 export type UnitTypeName = 'COFFEE_SHOP' | 'HQ' | 'WORKSHOP';
@@ -82,7 +85,17 @@ export const ORDER_VIEW_ROLES: RoleName[] = [
   'CASHIER',
 ];
 
-export function homeFor(role: RoleName): string {
+/** Hak di modul Bengkel. */
+export const WORKSHOP_INTAKE_ROLES: RoleName[] = ['ADMIN', 'MANAGER', 'CASHIER']; // terima order & pembayaran
+export const WORKSHOP_WORK_ROLES: RoleName[] = ['ADMIN', 'MANAGER', 'CASHIER', 'MECHANIC']; // status & item pekerjaan
+export const WORKSHOP_PARTS_ROLES: RoleName[] = ['ADMIN', 'MANAGER']; // kelola stok sparepart
+export const WORKSHOP_REPORT_ROLES: RoleName[] = ['ADMIN', 'FOUNDER', 'DIRECTOR', 'MANAGER', 'FINANCE_MANAGER'];
+
+export function homeFor(role: RoleName, unitType?: string | null): string {
+  if (role === 'MECHANIC') return '/dashboard/workshop';
+  if (unitType === 'WORKSHOP' && !GLOBAL_ROLES.includes(role)) {
+    return role === 'FINANCE_MANAGER' ? '/dashboard/workshop/report' : '/dashboard/workshop';
+  }
   switch (role) {
     case 'ADMIN':
       return '/dashboard/founder';
@@ -97,13 +110,53 @@ export function homeFor(role: RoleName): string {
     case 'CASHIER':
       return '/dashboard/pos';
     case 'STAFF':
+    default:
       return '/dashboard/station/bar';
   }
 }
 
 export type NavItem = { href: string; label: string };
 
-export function navFor(role: RoleName): NavItem[] {
+export function navFor(role: RoleName, unitType?: string | null): NavItem[] {
+  const ws = {
+    jobs: { href: '/dashboard/workshop', label: 'Order Bengkel' },
+    parts: { href: '/dashboard/workshop/parts', label: 'Sparepart' },
+    report: { href: '/dashboard/workshop/report', label: 'Laporan Bengkel' },
+  };
+  const tail = [
+    { href: '/dashboard/chat', label: 'Chat' },
+    { href: '/dashboard/account', label: 'Akun & Pengaturan' },
+  ];
+  const teamLink = { href: '/dashboard/team', label: 'Tim' };
+  const payLink = { href: '/dashboard/payment-accounts', label: 'Rekening Pembayaran' };
+  if (role === 'MECHANIC') return [ws.jobs, ws.parts, ...tail];
+  if (unitType === 'WORKSHOP' && !GLOBAL_ROLES.includes(role)) {
+    switch (role) {
+      case 'MANAGER':
+        return [ws.jobs, ws.parts, ws.report, teamLink, ...tail];
+      case 'FINANCE_MANAGER':
+        return [ws.report, ws.jobs, payLink, teamLink, ...tail];
+      case 'CASHIER':
+        return [ws.jobs, ws.parts, teamLink, ...tail];
+      default:
+        return [ws.jobs, ...tail];
+    }
+  }
+  const base = navForCoffee(role);
+  const extra: NavItem[] =
+    role === 'ADMIN'
+      ? [ws.jobs, ws.parts, ws.report]
+      : role === 'FOUNDER' || role === 'DIRECTOR'
+        ? [ws.jobs, ws.report]
+        : unitType === 'HQ' && (role === 'MANAGER' || role === 'FINANCE_MANAGER')
+          ? [ws.report]
+          : [];
+  if (!extra.length) return base;
+  const i = base.findIndex((x) => x.href === '/dashboard/chat');
+  return [...base.slice(0, i), ...extra, ...base.slice(i)];
+}
+
+function navForCoffee(role: RoleName): NavItem[] {
   const account = { href: '/dashboard/account', label: 'Akun & Pengaturan' };
   const chat = { href: '/dashboard/chat', label: 'Chat' };
   const team = { href: '/dashboard/team', label: 'Tim' };
@@ -148,7 +201,7 @@ export function navFor(role: RoleName): NavItem[] {
       return [{ href: '/dashboard/finance', label: 'Keuangan' }, orders, pay, team, chat, account];
     case 'CASHIER':
       return [{ href: '/dashboard/pos', label: 'Kasir' }, orders, menu, team, chat, account];
-    case 'STAFF':
+    default:
       return [bar, kitchen, chat, account];
   }
 }

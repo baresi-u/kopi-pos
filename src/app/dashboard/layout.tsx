@@ -14,7 +14,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <div className="font-bold text-brand-900">☕ Kopi POS</div>
           <div className="min-w-0 flex-1 order-3 w-full md:order-2 md:w-auto">
             <Suspense fallback={null}>
-              <Nav items={navFor(s.role)} />
+              <Nav items={navFor(s.role, s.unitType)} />
             </Suspense>
           </div>
           <div className="order-2 ml-auto flex items-center gap-3 md:order-3">

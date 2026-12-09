@@ -38,15 +38,14 @@ export function SalesChart({
     data,
     margin: { top: 8, right: 8, left: 0, bottom: 0 },
   };
-  const axes = (
-    <>
-      <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" />
-      <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={16} />
-      <YAxis tick={{ fontSize: 11 }} tickFormatter={unit === 'rupiah' ? short : undefined} width={48} />
-      <Tooltip formatter={(v) => (unit === 'rupiah' ? rupiah(Number(v)) : `${Number(v)} pcs`)} />
-      {series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
-    </>
-  );
+  // Recharts 2 tidak membaca elemen di dalam <Fragment>, jadi sumbu dikirim sebagai array.
+  const axes = [
+    <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#e7e5e4" />,
+    <XAxis key="x" dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={16} />,
+    <YAxis key="y" tick={{ fontSize: 11 }} tickFormatter={unit === 'rupiah' ? short : undefined} width={48} />,
+    <Tooltip key="tip" formatter={(v) => (unit === 'rupiah' ? rupiah(Number(v)) : `${Number(v)} pcs`)} />,
+    ...(series.length > 1 ? [<Legend key="legend" wrapperStyle={{ fontSize: 12 }} />] : []),
+  ];
   return (
     <div className="card">
       <h3 className="mb-2 text-sm font-semibold">{title}</h3>

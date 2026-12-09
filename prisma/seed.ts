@@ -94,6 +94,40 @@ async function main() {
     });
   }
 
+  // Bengkel custom (satu lokasi dengan coffee shop Jakarta, tapi unit sendiri)
+  const ws = await db.branch.upsert({
+    where: { code: 'BGK' },
+    update: {},
+    create: { code: 'BGK', name: 'Bengkel Custom Jakarta', city: 'Jakarta', type: 'WORKSHOP', openTime: '09:00', closeTime: '18:00' },
+  });
+  const wsUsers: SeedUser[] = [
+    { name: 'Manager Bengkel', username: 'manager.bgk', role: 'MANAGER' },
+    { name: 'Keuangan Bengkel', username: 'keuangan.bgk', role: 'FINANCE_MANAGER' },
+    { name: 'Kasir Bengkel', username: 'kasir.bgk', role: 'CASHIER' },
+    { name: 'Mekanik Bengkel', username: 'mekanik.bgk', role: 'MECHANIC' },
+  ];
+  for (const u of wsUsers) {
+    await db.user.upsert({
+      where: { username: u.username },
+      update: {},
+      create: { name: u.name, username: u.username, role: u.role, passwordHash, branchId: ws.id },
+    });
+  }
+  const PARTS = [
+    { name: 'Cat Epoxy 1L', unit: 'kaleng', price: 185000, stock: 12, minStock: 3 },
+    { name: 'Velg Racing 17"', unit: 'pcs', price: 1250000, stock: 6, minStock: 2 },
+    { name: 'Knalpot Custom', unit: 'pcs', price: 950000, stock: 4, minStock: 2 },
+    { name: 'Lampu LED Projector', unit: 'set', price: 450000, stock: 8, minStock: 3 },
+    { name: 'Jok Kulit Custom', unit: 'pcs', price: 650000, stock: 5, minStock: 2 },
+  ];
+  for (const p of PARTS) {
+    await db.sparePart.upsert({
+      where: { branchId_name: { branchId: ws.id, name: p.name } },
+      update: {},
+      create: { ...p, branchId: ws.id },
+    });
+  }
+
   for (const u of GLOBAL_USERS) {
     await db.user.upsert({
       where: { username: u.username },
@@ -105,6 +139,7 @@ async function main() {
   console.log('Seed selesai. Password awal semua akun:', PASSWORD);
   console.log('Akun: admin, founder, direktur, manager.jkt, keuangan.jkt, kasir.jkt, karyawan.jkt (dst. bdg/sby/bkl)');
   console.log('Akun Pusat: manager.pst, keuangan.pst, karyawan.pst');
+  console.log('Akun Bengkel: manager.bgk, keuangan.bgk, kasir.bgk, mekanik.bgk');
 }
 
 main()

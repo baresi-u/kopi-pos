@@ -16,6 +16,7 @@ enum Role {
   FINANCE_MANAGER
   CASHIER
   STAFF
+  MECHANIC
 }
 
 enum UnitType {
@@ -73,6 +74,8 @@ model Branch {
   menus           MenuItem[]
   orders          Order[]
   paymentAccounts PaymentAccount[]
+  jobs            WorkshopJob[]
+  spareParts      SparePart[]
 }
 
 model User {
@@ -87,6 +90,7 @@ model User {
   theme        String   @default("light")
   accent       String   @default("brown")
   createdAt    DateTime @default(now())
+  mechanicJobs WorkshopJob[] @relation("JobMechanic")
 
   @@index([branchId])
 }
@@ -209,4 +213,79 @@ model ChatMessage {
   createdAt  DateTime @default(now())
 
   @@index([channel, createdAt])
+}
+
+enum JobStatus {
+  QUEUE
+  IN_PROGRESS
+  DONE
+  PICKED_UP
+  CANCELLED
+}
+
+model SparePart {
+  id        String           @id @default(cuid())
+  branchId  String
+  branch    Branch           @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  name      String
+  sku       String?
+  unit      String           @default("pcs")
+  price     Int
+  stock     Int              @default(0)
+  minStock  Int              @default(0)
+  active    Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  items     WorkshopJobItem[]
+
+  @@unique([branchId, name])
+}
+
+model WorkshopJob {
+  id            String            @id @default(cuid())
+  code          String            @unique
+  branchId      String
+  branch        Branch            @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  customerName  String
+  customerPhone String?
+  vehicle       String
+  complaint     String
+  estimate      Int               @default(0)
+  status        JobStatus         @default(QUEUE)
+  mechanicId    String?
+  mechanic      User?             @relation("JobMechanic", fields: [mechanicId], references: [id], onDelete: SetNull)
+  createdById   String?
+  createdAt     DateTime          @default(now())
+  startedAt     DateTime?
+  doneAt        DateTime?
+  pickedUpAt    DateTime?
+  items         WorkshopJobItem[]
+  payments      WorkshopPayment[]
+
+  @@index([branchId, status])
+  @@index([branchId, createdAt])
+}
+
+model WorkshopJobItem {
+  id     String      @id @default(cuid())
+  jobId  String
+  job    WorkshopJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  kind   String
+  name   String
+  price  Int
+  qty    Int
+  partId String?
+  part   SparePart?  @relation(fields: [partId], references: [id], onDelete: SetNull)
+}
+
+model WorkshopPayment {
+  id           String         @id @default(cuid())
+  jobId        String
+  job          WorkshopJob    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  amount       Int
+  method       PaymentMethod
+  note         String?
+  receivedById String?
+  createdAt    DateTime       @default(now())
+
+  @@index([jobId])
 }

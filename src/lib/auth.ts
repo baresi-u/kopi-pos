@@ -80,7 +80,7 @@ export async function getSession(): Promise<Session | null> {
 export async function requireSession(allowed?: RoleName[]): Promise<Session> {
   const s = await getSession();
   if (!s) redirect('/login');
-  if (allowed && !allowed.includes(s.role)) redirect(homeFor(s.role));
+  if (allowed && !allowed.includes(s.role)) redirect(homeFor(s.role, s.unitType));
   return s;
 }
 

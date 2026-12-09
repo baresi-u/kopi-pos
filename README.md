@@ -62,6 +62,14 @@ npm run dev                 # http://localhost:3000
 
 Akun contoh (password awal dari `SEED_PASSWORD`, default `Ganti123!` — **ganti segera** lewat menu *Akun saya*):
 `admin`, `founder`, `direktur`, dan per cabang `manager.jkt`, `keuangan.jkt`, `kasir.jkt`, `karyawan.jkt` (ganti `jkt` dengan `bdg` / `sby` / `bkl`). Akun Pusat (karyawan pusat, tidak di cabang): `manager.pst`, `keuangan.pst`, `karyawan.pst`.
+Akun Bengkel: `manager.bgk`, `keuangan.bgk`, `kasir.bgk`, `mekanik.bgk`.
+
+### Bengkel custom (unit terpisah, kode BGK)
+- **Order kerja**: data pelanggan & kendaraan, keluhan/pekerjaan custom, estimasi, status Antri → Dikerjakan → Selesai → Diambil (atau Dibatalkan), mekanik penanggung jawab.
+- **Jasa & sparepart** per order; sparepart otomatis mengurangi stok (dan mengembalikannya bila item dihapus / order dibatalkan).
+- **DP & pelunasan**: bayar bertahap, sisa tagihan tercatat, kendaraan baru bisa diserahkan setelah lunas; invoice bisa dicetak.
+- **Stok sparepart** (menipis/habis, koreksi stok) dan **Laporan Bengkel** (pemasukan, piutang, terlaris, kinerja mekanik).
+- Role baru **Mekanik** (hanya di unit Bengkel): mengerjakan order & memakai sparepart. Kasir/Manager menerima order dan pembayaran; Manager mengelola sparepart.
 
 ### Fitur tambahan
 - **Chat** untuk semua role (channel Semua, per unit, dan pesan pribadi).

@@ -79,10 +79,12 @@ export async function DELETE(_req: Request, { params }: Ctx) {
     const branch = await db.branch.findUnique({ where: { id } });
     if (!branch) throw new AppError('Cabang tidak ditemukan', 404);
 
-    const [users, orders] = await Promise.all([
+    const [users, orderCount, jobCount] = await Promise.all([
       db.user.count({ where: { branchId: id } }),
       db.order.count({ where: { branchId: id } }),
+      db.workshopJob.count({ where: { branchId: id } }),
     ]);
+    const orders = orderCount + jobCount;
     if (users > 0) {
       throw new AppError(`Masih ada ${users} akun di ${branch.name}. Pindahkan atau hapus akunnya dulu di menu Tim.`);
     }
